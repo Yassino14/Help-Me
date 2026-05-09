@@ -1,3 +1,4 @@
+let chatHistory = [];
 const services = [
   { icon: 'fa-car', title: 'Mécanique', desc: 'Entretien, réparation et dépannage.' },
   { icon: 'fa-faucet-drip', title: 'Plomberie', desc: 'Fuites, installations et dépannage sanitaire.' },
@@ -254,6 +255,7 @@ async function submitChat(e) {
   if (!text) return;
 
   appendChat(text, 'user');
+  chatHistory.push({ role: 'user', content: text });
   els.chatInput.value = '';
 
   appendChat('Écriture de la réponse...', 'bot');
@@ -268,7 +270,18 @@ async function submitChat(e) {
       },
       body: JSON.stringify({
         message: text,
-        context: { professional: selectedProfessional }
+        context: {
+          professional: selectedProfessional,
+          currentProfessionals: professionals.slice(0, 8),
+          filters: {
+            search: els.searchInput?.value || '',
+            category: els.categoryFilter?.value || '',
+            availability: els.availabilityFilter?.value || '',
+            maxPrice: els.priceFilter?.value || ''
+          },
+          page: window.location.pathname
+        },
+        history: chatHistory.slice(-8)
       })
     });
 
@@ -289,14 +302,15 @@ async function submitChat(e) {
       return;
     }
 
-    appendChat(data.reply || 'Réponse indisponible.', 'bot');
+    const reply = data.reply || 'Réponse indisponible.';
+    appendChat(reply, 'bot');
+    chatHistory.push({ role: 'assistant', content: reply });
   } catch (err) {
     console.error('Erreur chatbot:', err);
     if (placeholder) placeholder.remove();
     appendChat('Erreur de connexion. Veuillez réessayer.', 'bot');
   }
 }
-
 function initReveal() {
   revealObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
